@@ -1,9 +1,9 @@
 import Razorpay from "razorpay";
 import crypto from "crypto";
 import dotenv from "dotenv";
-import nodemailer from "nodemailer";
 import Booking from "../model/Booking.js";
 import Trek from "../model/Trek.js";
+import { sendMail } from "../utils/mailer.js";
 
 dotenv.config();
 
@@ -263,38 +263,29 @@ export const verifyPayment = async (req, res) => {
       { new: true }
     );
 
-    // ── Send emails ────────────────────────────────────────────────────────
-    try {
-      const transporter = nodemailer.createTransport({
-        service: "gmail",
-        auth: {
-          user: (process.env.GMAIL || "").trim(),
-          pass: (process.env.GMAILPASS || "").trim(),
-        },
-      });
+    // ── Send emails (best-effort, never block the payment response) ────────
+    sendMail({
+      to: booking.trekkerEmail,
+      subject: `🏔️ Booking Confirmed — ${booking.trekName} | TrekFast`,
+      html: buildTrekkerEmailHTML(booking, razorpay_payment_id),
+    })
+      .then(() => console.log("✅ Confirmation email sent to trekker:", booking.trekkerEmail))
+      .catch((emailErr) =>
+        console.error("Email send error (non-fatal):", emailErr.message)
+      );
 
-      // 📧 Email 1: Beautiful confirmation to Trekker
-      await transporter.sendMail({
-        from: `"TrekFast" <${(process.env.GMAIL || "").trim()}>`,
-        to: booking.trekkerEmail,
-        subject: `🏔️ Booking Confirmed — ${booking.trekName} | TrekFast`,
-        html: buildTrekkerEmailHTML(booking, razorpay_payment_id),
-      });
-      console.log("✅ Confirmation email sent to trekker:", booking.trekkerEmail);
-
-      // 📧 Email 2: New booking alert to Organizer
-      if (booking.organizerEmail) {
-        await transporter.sendMail({
-          from: `"TrekFast" <${(process.env.GMAIL || "").trim()}>`,
-          to: booking.organizerEmail,
-          subject: `🎉 New Booking Alert — ${booking.trekName} | TrekFast`,
-          html: buildOrganizerEmailHTML(booking, razorpay_payment_id),
-        });
-        console.log("✅ New booking alert sent to organizer:", booking.organizerEmail);
-      }
-
-    } catch (emailErr) {
-      console.error("Email send error (non-fatal):", emailErr.message);
+    if (booking.organizerEmail) {
+      sendMail({
+        to: booking.organizerEmail,
+        subject: `🎉 New Booking Alert — ${booking.trekName} | TrekFast`,
+        html: buildOrganizerEmailHTML(booking, razorpay_payment_id),
+      })
+        .then(() =>
+          console.log("✅ New booking alert sent to organizer:", booking.organizerEmail)
+        )
+        .catch((emailErr) =>
+          console.error("Email send error (non-fatal):", emailErr.message)
+        );
     }
 
     res.status(200).json({ message: "Payment verified and booking confirmed!", booking });
@@ -364,8 +355,25 @@ export const cancelBooking = async (req, res) => {
       return res.status(400).json({ message: "Booking is already cancelled." });
     }
 
+    const wasPaid = booking.status === "paid";
+
     booking.status = "cancelled";
     await booking.save();
+
+    // Best-effort refund for paid bookings. Failure here must not stop
+    // the cancellation — the organizer can still refund manually.
+    if (wasPaid && booking.razorpayPaymentId) {
+      try {
+        const razorpay = getRazorpay();
+        const refund = await razorpay.payments.refund(booking.razorpayPaymentId, {
+          amount: Math.round(Number(booking.amountPaid) * 100),
+          notes: { reason: "Booking cancelled on TrekFast", bookingId: String(booking._id) },
+        });
+        console.log("✅ Refund initiated:", refund.id, "for payment", booking.razorpayPaymentId);
+      } catch (refundErr) {
+        console.error("Refund failed (non-fatal):", refundErr.message);
+      }
+    }
 
     res.status(200).json({ message: "Booking cancelled successfully.", booking });
   } catch (err) {

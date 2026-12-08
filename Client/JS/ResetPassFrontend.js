@@ -29,11 +29,18 @@ async function sendResetOTP() {
 
     if (res.ok) {
       btnText.textContent = "Resend";
-      status.textContent = "✅ OTP sent to your email!";
-      status.className = "mt-1 text-sm text-green-300";
+      if (data.otp) {
+        const otpInput = document.getElementById("otp");
+        if (otpInput) otpInput.value = data.otp;
+        status.textContent = `✅ OTP: ${data.otp} (auto-filled — email service not configured)`;
+        status.className = "mt-1 text-sm text-yellow-300";
+      } else {
+        status.textContent = "✅ OTP sent to your email!";
+        status.className = "mt-1 text-sm text-green-300";
+      }
     } else {
       btnText.textContent = "Get OTP";
-      status.textContent = `❌ ${data.message}`;
+      status.textContent = `❌ ${data.message || data.error || "Could not send OTP"}`;
       status.className = "mt-1 text-sm text-red-400";
     }
 

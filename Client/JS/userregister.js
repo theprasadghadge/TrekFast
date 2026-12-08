@@ -36,9 +36,27 @@ async function sendOTPWithSpinner() {
 
     const data = await res.json();
 
+    if (!res.ok) {
+      btnText.textContent = "Get OTP";
+      status.textContent = "❌ " + (data.error || data.message || "Could not send OTP.");
+      status.className = "mt-1 text-sm text-red-400";
+      status.classList.remove("hidden");
+      return;
+    }
+
     btnText.textContent = "Resend";
-    status.textContent = "✅ OTP sent to your email!";
-    status.className = "mt-1 text-sm text-black-300";
+
+    if (data.otp) {
+      // No email provider configured on the server — show the OTP on screen
+      // so registration can still be completed.
+      const otpInput = document.getElementById("otp");
+      if (otpInput) otpInput.value = data.otp;
+      status.textContent = `✅ OTP: ${data.otp} (auto-filled — email service not configured)`;
+      status.className = "mt-1 text-sm text-yellow-400";
+    } else {
+      status.textContent = "✅ OTP sent to your email!";
+      status.className = "mt-1 text-sm text-green-400";
+    }
     status.classList.remove("hidden");
 
   } catch (err) {
@@ -58,19 +76,20 @@ async function sendOTPWithSpinner() {
 // ===== Verify OTP =====
 async function verifyOTP() {
   const otp = document.getElementById("otp").value;
+  const email = document.getElementById("email").value;
   if (!otp) return alert("Enter OTP");
 
   try {
     const res = await fetch("https://trekfast.onrender.com/verifyotp", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ otp })
+      body: JSON.stringify({ email, otp })
     });
 
     const data = await res.json();
-    if (data.message === "OTP Verified") return true;
+    if (res.ok) return true;
 
-    alert("Invalid OTP");
+    alert(data.error || data.message || "Invalid OTP");
     return false;
 
   } catch (err) {

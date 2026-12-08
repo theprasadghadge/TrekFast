@@ -29,11 +29,11 @@ router.post("/reset-password", resetPassword);
 router.post("/contact", createContact);
 
 // ── Trek Routes ──────────────────────────────────────────────────────────────
-router.post("/addtrek", addTrek);
+router.post("/addtrek", protect, addTrek);
 router.get("/gettreks", getAllTreks);
 router.get("/getorganizertreks/:email", getOrganizerTreks);
-router.delete("/deletetrek/:id", deleteTrek);
-router.put("/updatetrek/:id", updateTrek);
+router.delete("/deletetrek/:id", protect, deleteTrek);
+router.put("/updatetrek/:id", protect, updateTrek);
 
 // ── Payment & Booking Routes (JWT Protected) ─────────────────────────────────
 router.post("/create-order", protect, createOrder);

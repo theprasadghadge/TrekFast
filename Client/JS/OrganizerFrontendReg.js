@@ -11,7 +11,21 @@ async function getOTP() {
     });
 
     const data = await res.json();
-    alert(data.message || data.error);
+
+    if (!res.ok) {
+      alert(data.error || data.message || "Could not send OTP");
+      return;
+    }
+
+    if (data.otp) {
+      // No email provider configured — show and auto-fill the OTP so the
+      // organizer can still complete registration.
+      const otpInput = document.getElementById("otp");
+      if (otpInput) otpInput.value = data.otp;
+      alert(`Email service is not configured. Your OTP is: ${data.otp} (auto-filled)`);
+    } else {
+      alert(data.message || "OTP sent to your email");
+    }
 
   } catch (err) {
     console.error(err);
@@ -35,9 +49,9 @@ async function verifyOTP() {
     });
 
     const data = await res.json();
-    if (data.message === "OTP Verified") return true;
+    if (res.ok) return true;
 
-    alert("Invalid OTP");
+    alert(data.error || data.message || "Invalid OTP");
     return false;
 
   } catch (err) {
@@ -112,13 +126,25 @@ async function handleOrganizerRegister(e) {
     });
 
     const data = await res.json();
-    alert(data.message || "Registered successfully!");
 
-    if (res.ok) {
-      setTimeout(() => {
-        window.location.href = "orgnizerhome.html";
-      }, 500);
+    if (!res.ok) {
+      alert(data.message || "Registration failed. Please check your details.");
+      return;
     }
+
+    // Save the session returned by the server so the dashboard works
+    // immediately after registration (no second login needed).
+    if (data.token) localStorage.setItem("token", data.token);
+    localStorage.setItem("userEmail", data.email || organizerData.email);
+    localStorage.setItem("userType", "organizer");
+    localStorage.setItem("userName", data.name || organizerData.firstName);
+    localStorage.setItem("organizerEmail", data.email || organizerData.email);
+    localStorage.setItem("organizerName", data.name || organizerData.firstName);
+
+    alert(data.message || "Registered successfully!");
+    setTimeout(() => {
+      window.location.href = "orgnizerhome.html";
+    }, 500);
 
   } catch (err) {
     console.error(err);

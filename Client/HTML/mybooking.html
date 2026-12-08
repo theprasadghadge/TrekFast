@@ -247,6 +247,21 @@
     function hide(id)   { document.getElementById(id).classList.add("hidden"); }
 
     window.addEventListener("DOMContentLoaded", () => {
+      // Show the "Booking Confirmed" banner after returning from Razorpay.
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get("success") === "1") {
+        const trek = urlParams.get("trek");
+        const payId = urlParams.get("payId");
+        let msg = trek
+          ? `Your booking for ${trek} is confirmed.`
+          : "Your trek has been booked successfully.";
+        if (payId) msg += ` Payment ID: ${payId}`;
+        document.getElementById("successMsg").textContent = msg;
+        document.getElementById("successBanner").classList.remove("hidden");
+        // Clean the URL so refreshing doesn't show the banner forever.
+        window.history.replaceState({}, "", window.location.pathname);
+      }
+
       const token = localStorage.getItem("token");
       if (!token) {
         hide("loadingState");

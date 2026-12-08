@@ -67,11 +67,13 @@ const organizerSchema = new mongoose.Schema({
   },
   firstAidAvailable: {
     type: String,   // "Yes" or "No"
-    enum: ["Yes", "No"]
+    enum: ["Yes", "No"],
+    default: "No",
   },
   medicalSupport: {
     type: String,   // "Yes" or "No"
-    enum: ["Yes", "No"]
+    enum: ["Yes", "No"],
+    default: "No",
   },
   // Documents (store file paths / URLs)
   personalId: {

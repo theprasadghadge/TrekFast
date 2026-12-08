@@ -170,6 +170,12 @@
 <script>
 const API = "https://trekfast.onrender.com";
 const diffColors = { Easy:"bg-green-100 text-green-800", Moderate:"bg-yellow-100 text-yellow-800", Difficult:"bg-orange-100 text-orange-800", Extreme:"bg-red-100 text-red-800" };
+let myTreks = [];
+
+function authHeaders(extra = {}) {
+  const token = localStorage.getItem("token");
+  return token ? { ...extra, "Authorization": `Bearer ${token}` } : extra;
+}
 
 function scrollToForm(){ document.getElementById("addTrekSection").scrollIntoView({behavior:"smooth"}); }
 
@@ -211,7 +217,7 @@ async function submitTrek() {
   if(fields.startDate > fields.endDate){ showMsg("Start Date cannot be greater than End Date. Please fix the dates.",false); return; }
   btn.disabled=true; btn.innerHTML='Adding... <span style="display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-left:6px;"></span>';
   try {
-    const res=await fetch(`${API}/addtrek`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(fields)});
+    const res=await fetch(`${API}/addtrek`,{method:"POST",headers:authHeaders({"Content-Type":"application/json"}),body:JSON.stringify(fields)});
     const data=await res.json();
     if(res.ok){ showMsg("&#9989; Trek added successfully! Trekkers can now discover your adventure.",true); document.querySelectorAll(".fi").forEach(el=>el.value=""); loadMyTreks(); }
     else showMsg(data.message||"Failed to add trek.",false);
@@ -228,6 +234,8 @@ async function loadMyTreks() {
   try {
     const res=await fetch(`${API}/getorganizertreks/${encodeURIComponent(email)}`);
     const treks=await res.json();
+    if(!Array.isArray(treks)) { container.innerHTML=`<p class="text-red-500 col-span-3 text-center py-10">Could not load treks.</p>`; return; }
+    myTreks = treks;
     if(!treks.length){ container.innerHTML=`<p class="text-gray-400 col-span-3 text-center py-10">No treks listed yet. Add your first trek above!</p>`; return; }
     container.innerHTML=treks.map(t=>`
       <div class="trek-card">
@@ -245,7 +253,7 @@ async function loadMyTreks() {
           </div>
           <div class="flex gap-2">
             <button onclick="location.href='dashboard.html'" class="flex-1 text-xs border border-green-700 text-green-700 py-2 rounded-lg hover:bg-green-50 transition font-semibold">&#128202; Bookings</button>
-            <button onclick='openEditModal(${JSON.stringify(t).replace(/'/g,"&#39;")})' class="flex-1 text-xs border border-blue-500 text-blue-600 py-2 rounded-lg hover:bg-blue-50 transition font-semibold">&#9998; Edit</button>
+            <button onclick="openEditModalById('${t._id}')" class="flex-1 text-xs border border-blue-500 text-blue-600 py-2 rounded-lg hover:bg-blue-50 transition font-semibold">&#9998; Edit</button>
             <button onclick="deleteTrek('${t._id}')" class="flex-1 text-xs bg-red-50 text-red-600 border border-red-200 py-2 rounded-lg hover:bg-red-100 transition font-semibold">&#128465; Delete</button>
           </div>
         </div>
@@ -256,8 +264,9 @@ async function loadMyTreks() {
 async function deleteTrek(id) {
   if(!confirm("Delete this trek? This cannot be undone.")) return;
   try {
-    const res=await fetch(`${API}/deletetrek/${id}`,{method:"DELETE"});
+    const res=await fetch(`${API}/deletetrek/${id}`,{method:"DELETE",headers:authHeaders()});
     const data=await res.json();
+    if(!res.ok){ alert(data.message || "Could not delete trek."); return; }
     alert(data.message); loadMyTreks();
   } catch { alert("Error deleting trek."); }
 }
@@ -381,6 +390,11 @@ window.addEventListener("DOMContentLoaded",()=>{
 
 <script>
   // ── Edit Trek Modal Logic ────────────────────────────────────────────────
+  function openEditModalById(id) {
+    const trek = myTreks.find(t => String(t._id) === String(id));
+    if (trek) openEditModal(trek);
+  }
+
   function openEditModal(trek) {
     document.getElementById("editTrekId").value        = trek._id;
     document.getElementById("editModalSubtitle").textContent = trek.trekName;
@@ -468,7 +482,7 @@ window.addEventListener("DOMContentLoaded",()=>{
     try {
       const res = await fetch(`${API}/updatetrek/${id}`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: authHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify(fields),
       });
       const data = await res.json();

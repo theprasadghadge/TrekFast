@@ -187,13 +187,28 @@ async function loadDashboard() {
   document.getElementById("dashEmail").textContent = email;
   localStorage.setItem("organizerEmail", email);
 
+  const token = localStorage.getItem("token");
+  if (!token) {
+    document.getElementById("bookingsTable").innerHTML = `<tr><td colspan="7" class="text-center py-8 text-red-400">Please log in as an organizer to view the dashboard.</td></tr>`;
+    return;
+  }
+
   try {
     const [bRes, tRes] = await Promise.all([
-      fetch(`${API}/organizerbookings`, { headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` } }),
+      fetch(`${API}/organizerbookings`, { headers: { "Authorization": `Bearer ${token}` } }),
       fetch(`${API}/getorganizertreks/${encodeURIComponent(email)}`)
     ]);
-    allBookings = await bRes.json();
-    allTreks    = await tRes.json();
+
+    if (bRes.status === 401) {
+      localStorage.removeItem("token");
+      document.getElementById("bookingsTable").innerHTML = `<tr><td colspan="7" class="text-center py-8 text-red-400">Session expired. Please log in again.</td></tr>`;
+      return;
+    }
+
+    const bData = await bRes.json();
+    const tData = await tRes.json();
+    allBookings = Array.isArray(bData) ? bData : [];
+    allTreks    = Array.isArray(tData) ? tData : [];
     renderStats();
     renderTrekBreakdown();
     renderBookingsTable(allBookings);
@@ -205,8 +220,8 @@ async function loadDashboard() {
 }
 
 function renderStats() {
-  const totalPax = allBookings.reduce((s,b)=>s+b.participants,0);
-  const totalRev = allBookings.reduce((s,b)=>s+b.amountPaid,0);
+  const totalPax = allBookings.reduce((s,b)=>s + (Number(b.participants) || 0), 0);
+  const totalRev = allBookings.reduce((s,b)=>s + (Number(b.amountPaid) || 0), 0);
   document.getElementById("statTreks").textContent       = allTreks.length;
   document.getElementById("statBookings").textContent    = allBookings.length;
   document.getElementById("statParticipants").textContent= totalPax;
