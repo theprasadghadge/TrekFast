@@ -2,6 +2,42 @@ function getUserType() {
   return document.querySelector('input[name="userType"]:checked').value;
 }
 
+// Uses the shared apiFetch when available, with a small standalone fallback so
+// the reset flow still works if app.js was cached/loaded out of order.
+function resetApiFetch(path, options) {
+  if (typeof window.apiFetch === "function") return window.apiFetch(path, options);
+
+  options = options || {};
+  var host = window.location.hostname;
+  var isLocal =
+    window.location.protocol === "file:" || !host || host === "localhost" || host === "127.0.0.1";
+  var base =
+    window.API_BASE ||
+    (isLocal
+      ? "http://localhost:3000"
+      : /(^|\.)vercel\.app$/i.test(host)
+        ? "https://trekfast.onrender.com"
+        : window.location.origin);
+
+  return fetch(String(base).replace(/\/+$/, "") + path, {
+    method: options.method || "GET",
+    headers: { "Content-Type": "application/json" },
+    body: options.body ? JSON.stringify(options.body) : undefined,
+  }).then(async function (res) {
+    var text = await res.text();
+    var data = null;
+    try {
+      data = text ? JSON.parse(text) : null;
+    } catch (e) {
+      data = text;
+    }
+    if (!res.ok) {
+      throw new Error((data && (data.message || data.error)) || "Request failed (" + res.status + ")");
+    }
+    return data;
+  });
+}
+
 // ===== Send Reset OTP =====
 async function sendResetOTP() {
   const email = document.getElementById("email").value.trim();
@@ -18,7 +54,7 @@ async function sendResetOTP() {
   status.classList.add("hidden");
 
   try {
-    const data = await apiFetch("/send-reset-otp", {
+    const data = await resetApiFetch("/send-reset-otp", {
       method: "POST",
       auth: false,
       body: { email, userType: getUserType() },
@@ -74,13 +110,13 @@ document.getElementById("forgotForm").addEventListener("submit", async (e) => {
   resetBtn.textContent = "Resetting...";
 
   try {
-    await apiFetch("/verify-reset-otp", {
+    await resetApiFetch("/verify-reset-otp", {
       method: "POST",
       auth: false,
       body: { email, otp },
     });
 
-    const data = await apiFetch("/reset-password", {
+    const data = await resetApiFetch("/reset-password", {
       method: "POST",
       auth: false,
       body: { email, newPassword, userType },
