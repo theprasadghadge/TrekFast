@@ -172,6 +172,32 @@ const API = "https://trekfast.onrender.com";
 const diffColors = { Easy:"bg-green-100 text-green-800", Moderate:"bg-yellow-100 text-yellow-800", Difficult:"bg-orange-100 text-orange-800", Extreme:"bg-red-100 text-red-800" };
 let myTreks = [];
 
+function getTokenEmail() {
+  try {
+    const token = localStorage.getItem("token") || "";
+    let part = token.split(".")[1];
+    if (!part) return "";
+    part = part.replace(/-/g, "+").replace(/_/g, "/");
+    while (part.length % 4) part += "=";
+    const json = atob(part);
+    return JSON.parse(json).email || "";
+  } catch (e) {
+    return "";
+  }
+}
+
+function getOrganizerEmail() {
+  const input = document.getElementById("organizerEmail");
+  const typed = input ? input.value.trim() : "";
+  return (
+    typed ||
+    getTokenEmail() ||
+    localStorage.getItem("organizerEmail") ||
+    localStorage.getItem("userEmail") ||
+    ""
+  ).trim();
+}
+
 function authHeaders(extra = {}) {
   const token = localStorage.getItem("token");
   return token ? { ...extra, "Authorization": `Bearer ${token}` } : extra;
@@ -219,20 +245,31 @@ async function submitTrek() {
   try {
     const res=await fetch(`${API}/addtrek`,{method:"POST",headers:authHeaders({"Content-Type":"application/json"}),body:JSON.stringify(fields)});
     const data=await res.json();
-    if(res.ok){ showMsg("&#9989; Trek added successfully! Trekkers can now discover your adventure.",true); document.querySelectorAll(".fi").forEach(el=>el.value=""); loadMyTreks(); }
+    if(res.ok){
+      const savedEmail = getTokenEmail() || fields.organizerEmail;
+      localStorage.setItem("organizerEmail", savedEmail);
+      const emailInput = document.getElementById("organizerEmail");
+      if(emailInput && savedEmail) emailInput.value = savedEmail;
+      showMsg("&#9989; Trek added successfully! Trekkers can now discover your adventure.",true);
+      document.querySelectorAll(".fi").forEach(el=>{
+        if(!["organizerName","organizerEmail","organizerPhone"].includes(el.id)) el.value="";
+      });
+      loadMyTreks();
+    }
     else showMsg(data.message||"Failed to add trek.",false);
   } catch { showMsg("Server error. Please try again.",false); }
   finally { btn.disabled=false; btn.innerHTML="&#128640; Add Trek"; }
 }
 
-async function loadMyTreks() {
-  // Get organizer email from localStorage (set at login) or from input
-  const email = localStorage.getItem("organizerEmail") || document.getElementById("organizerEmail").value.trim();
+async function loadMyTreks(retries = 1) {
+  // Get organizer email from the logged-in session, with the input as a fallback
+  const email = getOrganizerEmail();
   const container = document.getElementById("orgTreksList");
   if (!email) { container.innerHTML=`<p class="text-gray-400 col-span-3 text-center py-10">Fill your email above and add a trek to see your listings here.</p>`; return; }
   container.innerHTML=`<p class="text-gray-400 col-span-3 text-center animate-pulse py-10">Loading your treks...</p>`;
   try {
-    const res=await fetch(`${API}/getorganizertreks/${encodeURIComponent(email)}`);
+    const res=await fetch(`${API}/getorganizertreks/${encodeURIComponent(email)}`, { cache: "no-store" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const treks=await res.json();
     if(!Array.isArray(treks)) { container.innerHTML=`<p class="text-red-500 col-span-3 text-center py-10">Could not load treks.</p>`; return; }
     myTreks = treks;
@@ -258,7 +295,10 @@ async function loadMyTreks() {
           </div>
         </div>
       </div>`).join("");
-  } catch { container.innerHTML=`<p class="text-red-500 col-span-3 text-center py-10">Error loading treks.</p>`; }
+  } catch {
+    if (retries > 0) { setTimeout(() => loadMyTreks(retries - 1), 1500); return; }
+    container.innerHTML=`<p class="text-red-500 col-span-3 text-center py-10">Error loading treks. <button onclick="loadMyTreks()" class="underline font-semibold">Retry</button></p>`;
+  }
 }
 
 async function deleteTrek(id) {
@@ -271,10 +311,15 @@ async function deleteTrek(id) {
   } catch { alert("Error deleting trek."); }
 }
 
-// Auto-fill organizer email from localStorage if available
+// Auto-fill organizer email from the active session and load their treks
 window.addEventListener("DOMContentLoaded",()=>{
-  const saved=localStorage.getItem("organizerEmail");
-  if(saved){ document.getElementById("organizerEmail").value=saved; }
+  const saved = getOrganizerEmail();
+  const emailInput = document.getElementById("organizerEmail");
+  if(saved && emailInput){ emailInput.value=saved; }
+  if(emailInput){
+    emailInput.addEventListener("change", loadMyTreks);
+    emailInput.addEventListener("keydown", e => { if(e.key === "Enter"){ e.preventDefault(); loadMyTreks(); } });
+  }
   loadMyTreks();
 });
 </script>

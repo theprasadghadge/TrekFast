@@ -176,8 +176,30 @@
 const API = "https://trekfast.onrender.com";
 let allBookings = [], allTreks = [];
 
+function getTokenEmail() {
+  try {
+    const token = localStorage.getItem("token") || "";
+    let part = token.split(".")[1];
+    if (!part) return "";
+    part = part.replace(/-/g, "+").replace(/_/g, "/");
+    while (part.length % 4) part += "=";
+    const json = atob(part);
+    return JSON.parse(json).email || "";
+  } catch (e) {
+    return "";
+  }
+}
+
 function getEmail() {
-  return localStorage.getItem("organizerEmail") || document.getElementById("dashEmailInput").value.trim();
+  const input = document.getElementById("dashEmailInput");
+  const typed = input ? input.value.trim() : "";
+  return (
+    typed ||
+    getTokenEmail() ||
+    localStorage.getItem("organizerEmail") ||
+    localStorage.getItem("userEmail") ||
+    ""
+  ).trim();
 }
 
 async function loadDashboard() {
@@ -328,9 +350,15 @@ function filterBookings() {
 }
 
 window.addEventListener("DOMContentLoaded", () => {
-  const saved = localStorage.getItem("organizerEmail");
-  if (saved) { document.getElementById("dashEmail").textContent=saved; loadDashboard(); }
-  else { document.getElementById("emailInputRow").classList.remove("hidden"); }
+  const saved = getEmail();
+  if (saved) {
+    const emailInput = document.getElementById("dashEmailInput");
+    if (emailInput) emailInput.value = saved;
+    document.getElementById("dashEmail").textContent = saved;
+    loadDashboard();
+  } else {
+    document.getElementById("emailInputRow").classList.remove("hidden");
+  }
 });
 </script>
 

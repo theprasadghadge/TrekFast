@@ -1,0 +1,11 @@
+{
+  "framework": null,
+  "outputDirectory": ".",
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/Client/HTML/index.html",
+      "permanent": false
+    }
+  ]
+}
