@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>My Bookings - TrekFast</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="../CSS/tailwind.css" />
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
   <style>
     body { font-family: 'Roboto', sans-serif; }
@@ -41,6 +41,8 @@
     .badge-expired  { background:#f3f4f6; color:#6b7280; }
     .badge-cancelled { background:#fee2e2; color:#b91c1c; }
   </style>
+  <script src="../JS/config.js"></script>
+  <script src="../JS/app.js"></script>
 </head>
 <body class="bg-gray-50 flex flex-col min-h-screen">
 
@@ -176,16 +178,16 @@
   </main>
 
   <!-- Cancellation Success Full-Page Overlay -->
-  <div id="cancelSuccessOverlay" class="fixed inset-0 z-50 hidden flex items-center justify-center" style="background:rgba(0,0,0,0.55);backdrop-filter:blur(6px);">
+  <div id="cancelSuccessOverlay" class="fixed inset-0 z-50 hidden items-center justify-center" style="background:rgba(0,0,0,0.55);backdrop-filter:blur(6px);">
     <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full mx-4 p-10 text-center">
       <div class="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-6">
         <span class="text-4xl">❌</span>
       </div>
       <h2 class="text-2xl font-bold text-gray-800 mb-3" style="font-family:'Playfair Display',serif;">Booking Cancelled Successfully</h2>
       <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-6">
-        <p class="text-amber-800 text-sm font-medium">📞 Our team will contact you soon for refund processing.</p>
+        <p class="text-amber-800 text-sm font-medium" id="cancelSuccessNote">Your booking has been cancelled.</p>
       </div>
-      <p class="text-gray-500 text-sm mb-8">We're sorry to see your trek cancelled. If you have any questions, please reach out to us at <span class="font-semibold text-green-700">info@trekfast.com</span></p>
+      <p class="text-gray-500 text-sm mb-8">We're sorry to see your trek cancelled. If you have any questions, please reach out to us at <span class="font-semibold text-green-700">trekfast.in@gmail.com</span></p>
       <div class="flex flex-col gap-3">
         <button onclick="closeCancelSuccess()" class="bg-green-700 text-white px-8 py-3 rounded-xl font-semibold hover:bg-green-600 transition">View My Bookings</button>
         <a href="trek.html" class="text-green-700 border border-green-700 px-8 py-3 rounded-xl font-semibold hover:bg-green-50 transition block">Explore Other Treks</a>
@@ -211,8 +213,8 @@
       </div>
       <div>
         <h2 class="text-lg font-bold mb-4">Contact Us</h2>
-        <p class="text-sm text-green-200">Email: info@trekfast.com</p>
-        <p class="text-sm text-green-200">Phone: +91 9876543210</p>
+        <p class="text-sm text-green-200">Email: trekfast.in@gmail.com</p>
+        <p class="text-sm text-green-200">Phone: +91 78876 95914</p>
         <p class="text-sm text-green-200">Location: Pune, Maharashtra, India</p>
       </div>
       <div>
@@ -229,250 +231,6 @@
     </div>
   </footer>
 
-  <script>
-   const API = "https://trekfast.onrender.com";
-    const DEF_IMG = "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=400&q=60";
-    let allBookings = [];
-
-    function toggleMenu() {
-      document.getElementById("mobileMenu").classList.toggle("open");
-    }
-
-    function doLogout() {
-      localStorage.clear();
-      window.location.href = "index.html";
-    }
-
-    function show(id)   { document.getElementById(id).classList.remove("hidden"); }
-    function hide(id)   { document.getElementById(id).classList.add("hidden"); }
-
-    window.addEventListener("DOMContentLoaded", () => {
-      // Show the "Booking Confirmed" banner after returning from Razorpay.
-      const urlParams = new URLSearchParams(window.location.search);
-      if (urlParams.get("success") === "1") {
-        const trek = urlParams.get("trek");
-        const payId = urlParams.get("payId");
-        let msg = trek
-          ? `Your booking for ${trek} is confirmed.`
-          : "Your trek has been booked successfully.";
-        if (payId) msg += ` Payment ID: ${payId}`;
-        document.getElementById("successMsg").textContent = msg;
-        document.getElementById("successBanner").classList.remove("hidden");
-        // Clean the URL so refreshing doesn't show the banner forever.
-        window.history.replaceState({}, "", window.location.pathname);
-      }
-
-      const token = localStorage.getItem("token");
-      if (!token) {
-        hide("loadingState");
-        show("notLoggedIn");
-        return;
-      }
-      loadBookings();
-    });
-
-    async function loadBookings() {
-      // Reset
-      ["notLoggedIn","bookingsList","emptyState","emptyFilter","errorState","statsRow","filterRow"].forEach(hide);
-      show("loadingState");
-
-      try {
-        const token = localStorage.getItem("token");
-        const res = await fetch(`${API}/mybookings`, {
-          headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" }
-        });
-
-        hide("loadingState");
-
-        if (res.status === 401) { show("notLoggedIn"); return; }
-
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.message || "Server error");
-
-        allBookings = Array.isArray(data) ? data : [];
-
-        if (allBookings.length === 0) { show("emptyState"); return; }
-
-        // Stats
-        const now = new Date();
-        let active = 0, completed = 0, spent = 0;
-        allBookings.forEach(b => {
-          const end = b.trekEndDate ? new Date(b.trekEndDate) : b.trekDate ? new Date(b.trekDate) : null;
-          const expired = end ? end < now : false;
-          if (b.status !== "failed" && b.status !== "pending") {
-            if (!expired) active++;
-            else completed++;
-          }
-          if (b.amountPaid) spent += Number(b.amountPaid);
-        });
-
-        document.getElementById("statTotal").textContent     = allBookings.length;
-        document.getElementById("statActive").textContent    = active;
-        document.getElementById("statCompleted").textContent = completed;
-        document.getElementById("statSpent").textContent     = "₹" + spent.toLocaleString("en-IN");
-
-        show("statsRow");
-        show("filterRow");
-        renderBookings(allBookings);
-
-      } catch (e) {
-        hide("loadingState");
-        show("errorState");
-        document.getElementById("errorMsg").textContent = e.message || "Could not load bookings.";
-      }
-    }
-
-    function filterBookings(type, btn) {
-      document.querySelectorAll(".filter-tab").forEach(t => {
-        t.className = "filter-tab px-4 py-2 rounded-full text-sm font-medium text-gray-600 border border-gray-300 bg-white hover:border-green-600 hover:text-green-700 transition";
-      });
-      btn.className = "filter-tab active px-4 py-2 rounded-full text-sm font-medium bg-green-700 text-white border border-green-700 transition";
-
-      const now = new Date();
-      let filtered = allBookings;
-
-      if (type === "active") {
-        filtered = allBookings.filter(b => {
-          const end = b.trekEndDate ? new Date(b.trekEndDate) : b.trekDate ? new Date(b.trekDate) : null;
-          return b.status !== "failed" && b.status !== "pending" && (!end || end >= now);
-        });
-      } else if (type === "completed") {
-        filtered = allBookings.filter(b => {
-          const end = b.trekEndDate ? new Date(b.trekEndDate) : b.trekDate ? new Date(b.trekDate) : null;
-          return b.status !== "failed" && b.status !== "pending" && end && end < now;
-        });
-      } else if (type === "pending") {
-        filtered = allBookings.filter(b => b.status === "pending");
-      } else if (type === "failed") {
-        filtered = allBookings.filter(b => b.status === "failed");
-      } else if (type === "cancelled") {
-        filtered = allBookings.filter(b => b.status === "cancelled");
-      }
-
-      if (filtered.length === 0) {
-        hide("bookingsList");
-        show("emptyFilter");
-      } else {
-        hide("emptyFilter");
-        renderBookings(filtered);
-      }
-    }
-
-    function renderBookings(bookings) {
-      const list = document.getElementById("bookingsList");
-      const now = new Date();
-
-      list.innerHTML = bookings.map(b => {
-        const end = b.trekEndDate ? new Date(b.trekEndDate) : b.trekDate ? new Date(b.trekDate) : null;
-        const expired  = end ? end < now : false;
-        const isFailed    = b.status === "failed";
-        const isPending   = b.status === "pending";
-        const isCancelled = b.status === "cancelled";
-
-        let badgeCls, badgeTxt, badgeIcon;
-        if (isCancelled)    { badgeCls = "badge-cancelled"; badgeTxt = "Cancelled";       badgeIcon = "✕"; }
-        else if (isFailed)  { badgeCls = "badge-failed";    badgeTxt = "Payment Failed";  badgeIcon = "✗"; }
-        else if (isPending) { badgeCls = "badge-pending";   badgeTxt = "Pending";         badgeIcon = "⏳"; }
-        else if (expired)   { badgeCls = "badge-expired";   badgeTxt = "Completed";       badgeIcon = "✓"; }
-        else                { badgeCls = "badge-active";    badgeTxt = "Active";          badgeIcon = "✅"; }
-
-        const bookedOn = new Date(b.createdAt).toLocaleDateString("en-IN", {
-          day: "numeric", month: "short", year: "numeric"
-        });
-        const trekDateFmt = b.trekDate
-          ? new Date(b.trekDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
-          : "Date TBD";
-
-        const imgFilter = (expired && !isFailed) ? "grayscale opacity-70" : "";
-
-        // Show cancel button only for active/paid bookings that haven't expired
-        const canCancel = !isCancelled && !isFailed && !expired;
-        const cancelBtn = canCancel
-          ? `<button onclick="cancelMyBooking('${b._id}')" class="text-xs bg-red-50 text-red-600 border border-red-200 px-4 py-1.5 rounded-lg hover:bg-red-100 transition font-semibold">✕ Cancel Booking</button>`
-          : "";
-
-        return `
-          <div class="booking-card bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden flex flex-col sm:flex-row ${isCancelled ? 'opacity-70' : ''}">
-            <!-- Trek Image -->
-            <div class="sm:w-48 md:w-56 flex-shrink-0">
-              <img src="${b.trekImage || DEF_IMG}" alt="${b.trekName}"
-                class="w-full h-48 sm:h-full object-cover ${imgFilter}"
-                onerror="this.src='${DEF_IMG}'">
-            </div>
-
-            <!-- Details -->
-            <div class="flex-1 p-5 flex flex-col justify-between gap-3">
-              <div class="flex items-start justify-between gap-2 flex-wrap">
-                <div>
-                  <h3 class="text-lg font-bold text-gray-800">${b.trekName || "Trek"}</h3>
-                  ${b.trekLocation ? `<p class="text-sm text-gray-400 mt-0.5">📍 ${b.trekLocation}</p>` : ""}
-                </div>
-                <span class="text-xs font-semibold px-3 py-1 rounded-full ${badgeCls} flex-shrink-0">
-                  ${badgeIcon} ${badgeTxt}
-                </span>
-              </div>
-
-              <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
-                <div class="bg-gray-50 rounded-xl p-3">
-                  <p class="text-xs text-gray-400 font-medium">Trek Date</p>
-                  <p class="font-semibold text-gray-700 mt-0.5">📅 ${trekDateFmt}</p>
-                </div>
-                <div class="bg-gray-50 rounded-xl p-3">
-                  <p class="text-xs text-gray-400 font-medium">Participants</p>
-                  <p class="font-semibold text-gray-700 mt-0.5">👥 ${b.participants || 1} person${(b.participants||1) > 1 ? "s" : ""}</p>
-                </div>
-                <div class="bg-green-50 rounded-xl p-3 col-span-2 sm:col-span-1">
-                  <p class="text-xs text-gray-400 font-medium">Amount Paid</p>
-                  <p class="font-bold text-green-700 mt-0.5 text-base">₹${(b.amountPaid || 0).toLocaleString("en-IN")}</p>
-                </div>
-              </div>
-
-              <div class="flex items-center justify-between text-xs text-gray-400 pt-1 border-t border-gray-50 flex-wrap gap-2">
-                <span>Booking ID: <span class="font-mono text-gray-500">${b._id ? b._id.slice(-8).toUpperCase() : "N/A"}</span></span>
-                <div class="flex items-center gap-3">
-                  <span>Booked on ${bookedOn}</span>
-                  ${cancelBtn}
-                </div>
-              </div>
-            </div>
-          </div>
-        `;
-      }).join("");
-
-      show("bookingsList");
-    }
-
-    async function cancelMyBooking(bookingId) {
-      if (!confirm("Are you sure you want to cancel this booking? Our team will contact you for refund.")) return;
-      try {
-        const token = localStorage.getItem("token");
-        const res = await fetch(`${API}/cancelbooking/${bookingId}`, {
-          method: "PATCH",
-          headers: { "Authorization": `Bearer ${token}` }
-        });
-        const data = await res.json();
-        if (res.ok) {
-          showCancelSuccess();
-          await loadBookings();
-        } else {
-          alert(data.message || "Failed to cancel booking.");
-        }
-      } catch(e) {
-        alert("Server error. Please try again.");
-      }
-    }
-
-    function showCancelSuccess() {
-      const overlay = document.getElementById("cancelSuccessOverlay");
-      overlay.classList.remove("hidden");
-      overlay.classList.add("flex");
-    }
-
-    function closeCancelSuccess() {
-      const overlay = document.getElementById("cancelSuccessOverlay");
-      overlay.classList.add("hidden");
-      overlay.classList.remove("flex");
-    }
-  </script>
+    <script src="../JS/page-mybooking.js"></script>
 </body>
 </html>

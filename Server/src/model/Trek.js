@@ -1,114 +1,42 @@
 import mongoose from "mongoose";
 
-const trekSchema = new mongoose.Schema({
-  // Basic Info
-  trekName: {
-    type: String,
-    required: true,
-    trim: true,
-  },
-  location: {
-    type: String,
-    required: true,
-    trim: true,
-  },
-  state: {
-    type: String,
-    required: true,
-    trim: true,
-  },
-  description: {
-    type: String,
-    required: true,
-  },
+const trekSchema = new mongoose.Schema(
+  {
+    trekName: { type: String, required: true, trim: true, maxlength: 150 },
+    location: { type: String, required: true, trim: true, maxlength: 150 },
+    state: { type: String, required: true, trim: true, maxlength: 100 },
+    description: { type: String, required: true, trim: true, maxlength: 5000 },
 
-  // Trek Details
-  difficulty: {
-    type: String,
-    required: true,
-    enum: ["Easy", "Moderate", "Difficult", "Extreme"],
-  },
-  duration: {
-    type: String, // e.g. "3 Days / 2 Nights"
-    required: true,
-  },
-  distance: {
-    type: String, // e.g. "15 km"
-    required: true,
-  },
-  altitude: {
-    type: String, // e.g. "4500 m"
-  },
-  startingPoint: {
-    type: String,
-    required: true,
-  },
-  endingPoint: {
-    type: String,
-    required: true,
-  },
+    difficulty: { type: String, required: true, enum: ["Easy", "Moderate", "Difficult", "Extreme"] },
+    duration: { type: String, required: true, trim: true, maxlength: 100 },
+    distance: { type: String, required: true, trim: true, maxlength: 100 },
+    altitude: { type: String, trim: true, maxlength: 100, default: "" },
+    startingPoint: { type: String, required: true, trim: true, maxlength: 150 },
+    endingPoint: { type: String, required: true, trim: true, maxlength: 150 },
 
-  // Schedule
-  startDate: {
-    type: Date,
-    required: true,
-  },
-  endDate: {
-    type: Date,
-    required: true,
-  },
-  meetingTime: {
-    type: String, // e.g. "6:00 AM"
-    required: true,
-  },
+    startDate: { type: Date, required: true },
+    endDate: { type: Date, required: true },
+    meetingTime: { type: String, required: true, trim: true, maxlength: 50 },
 
-  // Capacity & Price
-  maxParticipants: {
-    type: Number,
-    required: true,
-  },
-  price: {
-    type: Number, // per person in INR
-    required: true,
-  },
-  includes: {
-    type: String, // comma-separated or paragraph
-  },
-  excludes: {
-    type: String,
-  },
+    maxParticipants: { type: Number, required: true, min: 1, max: 10000 },
+    price: { type: Number, required: true, min: 1, max: 10000000 },
+    includes: { type: String, trim: true, maxlength: 3000, default: "" },
+    excludes: { type: String, trim: true, maxlength: 3000, default: "" },
 
-  // Organizer Info
-  organizerName: {
-    type: String,
-    required: true,
-  },
-  organizerEmail: {
-    type: String,
-    required: true,
-  },
-  organizerPhone: {
-    type: String,
-    required: true,
-  },
+    organizerName: { type: String, required: true, trim: true, maxlength: 150 },
+    organizerEmail: { type: String, required: true, lowercase: true, trim: true },
+    organizerPhone: { type: String, required: true, trim: true, maxlength: 20 },
 
-  // Image URL (Unsplash or uploaded)
-  imageUrl: {
-    type: String,
-    default: "",
+    imageUrl: { type: String, trim: true, maxlength: 1000, default: "" },
+    isActive: { type: Boolean, default: true },
   },
+  { timestamps: true }
+);
 
-  // Status
-  isActive: {
-    type: Boolean,
-    default: true,
-  },
-
-  createdAt: {
-    type: Date,
-    default: Date.now,
-  },
-});
+trekSchema.index({ isActive: 1, createdAt: -1 });
+trekSchema.index({ organizerEmail: 1, createdAt: -1 });
+trekSchema.index({ state: 1, difficulty: 1 });
+trekSchema.index({ trekName: "text", location: "text", state: "text", description: "text" });
 
 const Trek = mongoose.model("Trek", trekSchema);
 export default Trek;

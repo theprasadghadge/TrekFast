@@ -6,8 +6,15 @@ node_modules/
 .env
 **/.env
 
+# User uploads (organizer documents)
+Server/uploads/
+
 # Logs and OS files
 *.log
 npm-debug.log*
 .DS_Store
 Thumbs.db
+
+# Test / coverage output
+coverage/
+.nyc_output/

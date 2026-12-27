@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Organizer Registration</title>
 
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="../CSS/tailwind.css" />
   <script src="../JS/OrganizerFrontendReg.js" defer></script>
 
   <style>
@@ -41,6 +41,8 @@
       transform: translateY(-1px);
     }
   </style>
+  <script src="../JS/config.js"></script>
+  <script src="../JS/app.js"></script>
 </head>
 
 <body class="min-h-screen flex items-center justify-center p-3"
@@ -108,15 +110,15 @@
     <div class="grid lg:grid-cols-3 md:grid-cols-2 gap-3">
       <div>
         <label class="block font-medium text-slate-700">Personal ID</label>
-        <input type="file" id="personalId" required class="input" />
+        <input type="file" id="personalId" accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf" required class="input" />
       </div>
       <div>
         <label class="block font-medium text-slate-700">Organization Registration</label>
-        <input type="file" id="orgRegistrationDoc" required class="input" />
+        <input type="file" id="orgRegistrationDoc" accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf" required class="input" />
       </div>
       <div>
         <label class="block font-medium text-slate-700">Experience Proof (Optional)</label>
-        <input type="file" id="experienceProof" class="input" />
+        <input type="file" id="experienceProof" accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf" class="input" />
       </div>
     </div>
 

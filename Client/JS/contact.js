@@ -6,42 +6,31 @@ const btnText = document.getElementById("btnText");
 form.addEventListener("submit", async function (e) {
   e.preventDefault();
 
-  // show spinner
   spinner.classList.remove("hidden");
   btnText.textContent = "Sending...";
   btn.disabled = true;
 
   const formData = {
-    fullName: document.getElementById("fullName").value,
-    email: document.getElementById("email").value,
-    phone: document.getElementById("phone").value,
-    subject: document.getElementById("subject").value,
-    message: document.getElementById("message").value
+    fullName: document.getElementById("fullName").value.trim(),
+    email: document.getElementById("email").value.trim(),
+    phone: document.getElementById("phone").value.trim(),
+    subject: document.getElementById("subject").value.trim(),
+    message: document.getElementById("message").value.trim(),
   };
 
   try {
-
-    const response = await fetch("https://trekfast.onrender.com/contact", {
+    const result = await apiFetch("/contact", {
       method: "POST",
-      headers: {
-        "Content-Type":"application/json"
-      },
-      body: JSON.stringify(formData)
+      auth: false,
+      body: formData,
     });
-
-    const result = await response.json();
-
-    alert(result.message || "Message Sent Successfully");
+    alert(result.message || "Message sent successfully");
     form.reset();
-
-  } catch (error) {
-
-    alert("Something went wrong");
-
+  } catch (err) {
+    alert(err.message || "Something went wrong");
+  } finally {
+    spinner.classList.add("hidden");
+    btnText.textContent = "Send Message";
+    btn.disabled = false;
   }
-  // hide spinner
-  spinner.classList.add("hidden");
-  btnText.textContent = "Send Message";
-  btn.disabled = false;
-
 });

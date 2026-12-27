@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Organizer</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="../CSS/tailwind.css" />
   <link
     href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Roboto:wght@400;500&display=swap"
     rel="stylesheet">
@@ -40,15 +40,17 @@
       color: #16a34a;
     }
   </style>
+  <script src="../JS/config.js"></script>
+  <script src="../JS/app.js"></script>
 </head>
 
 <body class="bg-white flex flex-col min-h-screen">
   <!-- Navbar -->
   <nav class="flex items-center justify-between px-10 py-6 shadow-md">
-    <div class="text-2xl font-bold text-green-800 cursor-pointer" onclick="location.href='orgnizerhome.html'">TrekFast</div>
+    <div class="text-2xl font-bold text-green-800 cursor-pointer" onclick="location.href='organizerhome.html'">TrekFast</div>
 
     <ul class="hidden md:flex items-center gap-8 lg:gap-10 text-gray-600 font-medium">
-      <li onclick="location.href='orgnizerhome.html'">Home</li>
+      <li onclick="location.href='organizerhome.html'">Home</li>
       <li onclick="location.href='orgtreks.html'">Trek</li>
       <li onclick="location.href='yourtrek.html'">Your Trek</li>
       <li onclick="location.href='dashboard.html'">Dashboard</li>
@@ -74,7 +76,7 @@
 
     <!-- Image -->
     <div class="md:w-1/2 flex justify-center">
-      <img src="../Aseets/1st.jpg"
+      <img src="../Assets/1st.jpg"
         alt="Trek Organizer" class="rounded-xl shadow-lg w-full h-[520px] object-cover">
     </div>
 
@@ -119,7 +121,7 @@
   <section class="max-w-6xl mx-auto px-8 py-16 grid md:grid-cols-2 gap-12 items-center">
 
     <!-- Image -->
-    <img src="../Aseets/orgnisermain.jpg"
+    <img src="../Assets/orgnisermain.jpg"
       alt="Organizer Trek Planning" class="rounded-xl shadow-lg w-full h-[520px] object-cover">
 
     <!-- Text -->
@@ -163,7 +165,7 @@
       <div>
         <h2 class="text-xl font-bold mb-4">Quick Links</h2>
         <ul class="space-y-2">
-          <li><a href="orgnizerhome.html" class="hover:underline">Home</a></li>
+          <li><a href="organizerhome.html" class="hover:underline">Home</a></li>
           <li><a href="orgtreks.html" class="hover:underline">Trek</a></li>
           <li><a href="about.html" class="hover:underline">About Us</a></li>
           <li><a href="contact.html" class="hover:underline">Contact Us</a></li>
@@ -172,8 +174,8 @@
 
       <div>
         <h2 class="text-xl font-bold mb-4">Contact Us</h2>
-        <p>Email: info@trekfast.com</p>
-        <p>Phone: +91 9876543210</p>
+        <p>Email: trekfast.in@gmail.com</p>
+        <p>Phone: +91 78876 95914</p>
         <p>Location: Pune, Maharashtra, India</p>
       </div>
 
@@ -195,12 +197,5 @@
   </footer>
 
 
-  <script>
-    function toggleMenu(){ const m=document.getElementById("mobileMenu"); m.style.display=m.style.display==="flex"?"none":"flex"; m.style.flexDirection="column"; }
-    function doLogout() {
-            localStorage.clear();
-      window.location.href = "index.html";
-    }
-  </script>
 </body>
 </html>

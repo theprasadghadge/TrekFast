@@ -1,58 +1,33 @@
 import Contact from "../model/contact.js";
 import { sendMail } from "../utils/mailer.js";
+import { config } from "../config.js";
+import { requireEmail, requirePhone, requireString } from "../utils/helpers.js";
 
 export const createContact = async (req, res) => {
-  try {
-    const { fullName, email, phone, subject, message } = req.body;
+  const fullName = requireString(req.body.fullName, "Full name", { max: 120 });
+  const email = requireEmail(req.body.email, "Email");
+  const phone = requirePhone(req.body.phone, "Phone number");
+  const subject = requireString(req.body.subject, "Subject", { max: 200 });
+  const message = requireString(req.body.message, "Message", { max: 5000 });
 
-    // Save contact message in database first.
-    const newContact = await Contact.create({
-      fullName,
-      email,
-      phone,
-      subject,
-      message,
-    });
+  const newContact = await Contact.create({ fullName, email, phone, subject, message });
 
-    // Emails are best-effort. They must never block or fail the request,
-    // because the message is already safely stored in the database.
-    sendMail({
-      to: email,
-      subject: "Message Received",
-      text: `Hello ${fullName},
-Thank you for contacting us.
-We have received your message.
-Our team will get back to you soon.
-Thank you!
+  sendMail({
+    to: email,
+    subject: "Message Received - TrekFast",
+    text: `Hello ${fullName},\nThank you for contacting us.\nWe have received your message and our team will get back to you soon.\n\nRegards,\nTrekFast Support Team`,
+  }).catch((e) => console.error("[contact] user mail failed:", e.message));
 
-Regards,
-Support Team`,
-    }).catch((e) => console.error("[contact] user mail failed:", e.message));
+  sendMail({
+    to: config.supportEmail,
+    subject: `Contact message from ${email}`,
+    replyTo: email,
+    text: `Name: ${fullName}\nEmail: ${email}\nPhone: ${phone}\nSubject: ${subject}\n\nMessage:\n${message}`,
+  }).catch((e) => console.error("[contact] support mail failed:", e.message));
 
-    sendMail({
-      to: process.env.GMAIL,
-      subject: `Message from ${email}`,
-      replyTo: email,
-      text: `
-Name: ${fullName}
-Email: ${email}
-Phone: ${phone}
-Subject: ${subject}
-
-Message:
-${message}
-`,
-    }).catch((e) => console.error("[contact] company mail failed:", e.message));
-
-    res.status(201).json({
-      success: true,
-      message: "Message sent successfully",
-    });
-  } catch (error) {
-    console.error("[contact] error:", error);
-    res.status(500).json({
-      success: false,
-      message: "Failed to process contact request",
-    });
-  }
+  res.status(201).json({
+    success: true,
+    message: "Message sent successfully",
+    id: newContact._id,
+  });
 };
