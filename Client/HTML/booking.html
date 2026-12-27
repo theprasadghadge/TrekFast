@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Book Trek - TrekFast</title>
-  <link rel="stylesheet" href="../CSS/tailwind.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
   <style>
     body { font-family: 'Roboto', sans-serif; }
@@ -22,8 +22,6 @@
     @keyframes spin { to { transform:rotate(360deg); } }
     .spinner { display:inline-block;width:15px;height:15px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-left:6px; }
   </style>
-  <script src="../JS/config.js"></script>
-  <script src="../JS/app.js"></script>
 </head>
 <body class="bg-gray-100 min-h-screen flex flex-col">
 
@@ -93,7 +91,7 @@
 
         <!-- View all link -->
         <div id="sbFooter" class="hidden px-5 py-3 border-t border-gray-100 text-center">
-          <a href="mybooking.html" class="text-xs text-green-700 font-semibold hover:underline">View all bookings &#8594;</a>
+          <a href="mybooking.html" class="text-xs text-green-700 font-semibold hover:underline">View all bookings →</a>
         </div>
       </div>
     </div>
@@ -276,6 +274,300 @@
   </main>
 
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
-  <script src="../JS/page-booking.js"></script>
+  <script>
+    // ── Read trek data from URL params ────────────────────────────────────────
+    // trek.html passes: ?trekId=...&trekName=...&price=...&maxPax=...&image=...&location=...&duration=...&difficulty=...
+    const API = "https://trekfast.onrender.com";
+    const params = new URLSearchParams(window.location.search);
+
+    const _trek = {
+      id:         params.get("trekId")     || "",
+      name:       params.get("trekName")   || "Trek",
+      price:      Number(params.get("price") || 0),
+      maxPax:     Number(params.get("maxPax") || 20),
+      image:      params.get("image")      || "",
+      location:   params.get("location")   || "",
+      duration:   params.get("duration")   || "",
+      difficulty: params.get("difficulty") || "",
+    };
+
+    let _pax   = 1;
+    let _total = _trek.price;
+
+    // ── Populate summary card ─────────────────────────────────────────────────
+    document.getElementById("summaryImg").src         = _trek.image || "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=200&q=60";
+    document.getElementById("summaryName").textContent     = _trek.name;
+    document.getElementById("summaryLocation").textContent = _trek.location;
+    document.getElementById("summaryDuration").textContent = _trek.duration ? "⏱ " + _trek.duration : "";
+    document.getElementById("summaryDifficulty").textContent = _trek.difficulty ? "🏔 " + _trek.difficulty : "";
+    document.getElementById("summaryPrice").textContent    = Number(_trek.price).toLocaleString("en-IN");
+
+    // Pre-fill email from localStorage (user already logged in)
+    const savedEmail = localStorage.getItem("userEmail");
+    const savedName  = localStorage.getItem("userName");
+    if (savedEmail) document.getElementById("bkEmail").value = savedEmail;
+    if (savedName)  document.getElementById("bkName").value  = savedName;
+
+    updateTotals();
+
+    // ── Participant counter ───────────────────────────────────────────────────
+    function changePax(d) {
+      _pax = Math.min(_trek.maxPax, Math.max(1, _pax + d));
+      document.getElementById("paxCount").textContent = _pax;
+      updateTotals();
+    }
+
+    function updateTotals() {
+      _total = _trek.price * _pax;
+      const fmt = _total.toLocaleString("en-IN");
+      document.getElementById("totalDisplay").textContent = fmt;
+      document.getElementById("finalTotal").textContent   = fmt;
+      document.getElementById("payBtnAmt").textContent    = fmt;
+      document.getElementById("summaryLine").textContent  = `${_pax} participant${_pax !== 1 ? "s" : ""} × ₹${_trek.price.toLocaleString("en-IN")}`;
+    }
+
+    // ── Aadhar formatter (XXXX XXXX XXXX) ────────────────────────────────────
+    function formatAadhar(el) {
+      let v = el.value.replace(/\D/g, "").slice(0, 12);
+      el.value = v.replace(/(.{4})/g, "$1 ").trim();
+    }
+
+    // ── Step navigation ───────────────────────────────────────────────────────
+    function showStep(n) {
+      [1,2,3].forEach(i => {
+        document.getElementById("step"+i).classList.add("hidden");
+        document.getElementById("step"+i+"bar").className = "step";
+      });
+      document.getElementById("step"+n).classList.remove("hidden");
+      document.getElementById("step"+n+"bar").classList.add("active");
+      for (let i = 1; i < n; i++) document.getElementById("step"+i+"bar").classList.add("done");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function goStep(n) {
+      if (n === 2) {
+        const nm = v("bkName"), ag = v("bkAge"), gd = document.getElementById("bkGender").value;
+        const ph = v("bkPhone"), em = v("bkEmail"), ad = v("bkAddress");
+        if (!nm||!ag||!gd||!ph||!em||!ad) { showErr(1,"Please fill in all required fields."); return; }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { showErr(1,"Enter a valid email address."); return; }
+        if (!/^\d{10}$/.test(ph.replace(/\D/g,"")))  { showErr(1,"Enter a valid 10-digit phone number."); return; }
+        if (Number(ag) < 5 || Number(ag) > 80)        { showErr(1,"Age must be between 5 and 80."); return; }
+      }
+      if (n === 3) {
+        const aa = v("bkAadhar").replace(/\s/g,""), en = v("bkEmgName"), ep = v("bkEmgPhone");
+        if (!aa||!en||!ep)                             { showErr(2,"Please fill in all fields."); return; }
+        if (!/^\d{12}$/.test(aa))                     { showErr(2,"Aadhar must be exactly 12 digits."); return; }
+        if (!/^\d{10}$/.test(ep.replace(/\D/g,"")))   { showErr(2,"Enter a valid 10-digit emergency phone number."); return; }
+      }
+      showStep(n);
+    }
+
+    function v(id) { return document.getElementById(id).value.trim(); }
+    function showErr(step, msg) {
+      const el = document.getElementById("err"+step);
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      setTimeout(() => el.classList.add("hidden"), 5000);
+    }
+
+    // ── Razorpay Payment ──────────────────────────────────────────────────────
+    async function proceedToPayment() {
+      if (!document.getElementById("riskCheck").checked) {
+        showErr(3, "You must read and accept the Risk Acknowledgement to proceed.");
+        return;
+      }
+      if (!_trek.id) {
+        showErr(3, "Trek information missing. Please go back and try again.");
+        return;
+      }
+
+      const btn = document.getElementById("payBtn");
+      btn.disabled = true;
+      btn.innerHTML = `Processing... <span class="spinner"></span>`;
+
+      const payload = {
+        trekId:         _trek.id,
+        participants:   _pax,
+        trekkerName:    v("bkName"),
+        trekkerEmail:   v("bkEmail"),
+        trekkerPhone:   v("bkPhone"),
+        emergencyPhone: v("bkEmgPhone"),
+        age:            Number(v("bkAge")),
+        gender:         document.getElementById("bkGender").value,
+        address:        v("bkAddress"),
+        aadharNumber:   v("bkAadhar").replace(/\s/g,""),
+        riskAcknowledged: true,
+      };
+
+      const resetBtn = () => {
+        btn.disabled = false;
+        btn.innerHTML = `&#x1F4B3; Pay &#8377;${_total.toLocaleString("en-IN")}`;
+      };
+
+      try {
+        const token = localStorage.getItem("token");
+        const res  = await fetch(`${API}/create-order`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+
+        if (!res.ok) { showErr(3, data.message || "Order creation failed."); resetBtn(); return; }
+
+        const options = {
+          key:         data.keyId,
+          amount:      data.amount,
+          currency:    data.currency,
+          name:        "TrekFast",
+          description: data.trekName,
+          order_id:    data.orderId,
+          prefill:     { name: payload.trekkerName, email: payload.trekkerEmail, contact: payload.trekkerPhone },
+          theme:       { color: "#15803d" },
+          handler: async (response) => {
+            const vRes  = await fetch(`${API}/verify-payment`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "Authorization": `Bearer ${localStorage.getItem("token")}` },
+              body: JSON.stringify({
+                razorpay_order_id:   response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature:  response.razorpay_signature,
+                bookingId:           data.bookingId,
+              })
+            });
+            const vData = await vRes.json();
+
+            if (vRes.ok) {
+              // Redirect to mybooking with success param
+              window.location.href = `mybooking.html?success=1&payId=${response.razorpay_payment_id}&trek=${encodeURIComponent(data.trekName)}`;
+            } else {
+              showErr(3, "Payment verification failed: " + vData.message);
+              resetBtn();
+            }
+          },
+          modal: { ondismiss: resetBtn }
+        };
+
+        const rzp = new Razorpay(options);
+        rzp.on("payment.failed", r => { showErr(3, "Payment failed: " + r.error.description); resetBtn(); });
+        rzp.open();
+
+      } catch (e) {
+        showErr(3, "Server error. Please try again.");
+        resetBtn();
+      }
+    }
+  </script>
+
+  <script>
+    function doLogout() {
+      localStorage.clear();
+      window.location.href = "index.html";
+    }
+  </script>
+
+  <!-- ── Sidebar: My Bookings ── -->
+  <script>
+    const SB_API = "https://trekfast.onrender.com";
+    const SB_DEFIMG = "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=200&q=60";
+
+    window.addEventListener("DOMContentLoaded", () => {
+      const token = localStorage.getItem("token");
+      if (!token) {
+        document.getElementById("sbLoading").classList.add("hidden");
+        document.getElementById("sbNotLoggedIn").classList.remove("hidden");
+        return;
+      }
+      loadSidebarBookings();
+    });
+
+    async function loadSidebarBookings() {
+      // reset states
+      ["sbNotLoggedIn","sbList","sbEmpty","sbError","sbFooter"].forEach(id =>
+        document.getElementById(id).classList.add("hidden")
+      );
+      document.getElementById("sbLoading").classList.remove("hidden");
+
+      try {
+        const token = localStorage.getItem("token");
+        const res   = await fetch(`${SB_API}/mybookings`, {
+          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` }
+        });
+
+        document.getElementById("sbLoading").classList.add("hidden");
+
+        if (res.status === 401) {
+          document.getElementById("sbNotLoggedIn").classList.remove("hidden");
+          return;
+        }
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || "Server error");
+
+        const bookings = Array.isArray(data) ? data : [];
+
+        if (bookings.length === 0) {
+          document.getElementById("sbEmpty").classList.remove("hidden");
+          return;
+        }
+
+        // Show up to 5 most recent
+        const recent = bookings.slice(0, 5);
+        const list   = document.getElementById("sbList");
+
+        list.innerHTML = recent.map(b => {
+          const expired  = b.trekEndDate ? new Date(b.trekEndDate) < new Date()
+                         : b.trekDate    ? new Date(b.trekDate)    < new Date()
+                         : false;
+          const isFailed  = b.status === "failed";
+          const isPending = b.status === "pending";
+
+          const badgeCls = isFailed  ? "bg-red-100 text-red-600"
+                         : isPending ? "bg-yellow-100 text-yellow-700"
+                         : expired   ? "bg-gray-100 text-gray-500"
+                         : "bg-green-100 text-green-700";
+          const badgeTxt = isFailed  ? "Failed"
+                         : isPending ? "Pending"
+                         : expired   ? "Expired"
+                         : "✅ Active";
+
+          const bookedOn = new Date(b.createdAt).toLocaleDateString("en-IN", {
+            day: "numeric", month: "short", year: "numeric"
+          });
+
+          return `
+          <div class="flex gap-3 p-4 hover:bg-gray-50 transition">
+            <img src="${b.trekImage || SB_DEFIMG}" alt="${b.trekName}"
+              class="w-14 h-14 rounded-xl object-cover flex-shrink-0 ${expired ? 'opacity-60 grayscale' : ''}"
+              onerror="this.src='${SB_DEFIMG}'">
+            <div class="flex-1 min-w-0">
+              <p class="font-semibold text-gray-800 text-sm truncate">${b.trekName}</p>
+              <p class="text-xs text-gray-400 mt-0.5">${b.trekDate || "Date TBD"}</p>
+              <div class="flex items-center justify-between mt-1.5 gap-2">
+                <span class="text-xs font-bold text-green-700">₹${(b.amountPaid || 0).toLocaleString("en-IN")}</span>
+                <span class="text-xs font-semibold px-2 py-0.5 rounded-full ${badgeCls}">${badgeTxt}</span>
+              </div>
+              <p class="text-xs text-gray-300 mt-1">Booked ${bookedOn}</p>
+            </div>
+          </div>`;
+        }).join("");
+
+        list.classList.remove("hidden");
+
+        if (bookings.length > 5) {
+          document.getElementById("sbFooter").classList.remove("hidden");
+          document.querySelector("#sbFooter a").textContent =
+            `View all ${bookings.length} bookings →`;
+        } else if (bookings.length > 0) {
+          document.getElementById("sbFooter").classList.remove("hidden");
+        }
+
+      } catch (e) {
+        document.getElementById("sbLoading").classList.add("hidden");
+        document.getElementById("sbError").classList.remove("hidden");
+        document.getElementById("sbErrorMsg").textContent = e.message || "Could not load bookings.";
+      }
+    }
+  </script>
 </body>
 </html>

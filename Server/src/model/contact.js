@@ -1,17 +1,36 @@
 import mongoose from "mongoose";
 
-const contactSchema = new mongoose.Schema(
-  {
-    fullName: { type: String, required: true, trim: true, maxlength: 120 },
-    email: { type: String, required: true, trim: true, lowercase: true },
-    phone: { type: String, required: true, trim: true },
-    subject: { type: String, required: true, trim: true, maxlength: 200 },
-    message: { type: String, required: true, trim: true, maxlength: 5000 },
+const contactSchema = new mongoose.Schema({
+  fullName: {
+    type: String,
+    required: true
   },
-  { timestamps: true }
-);
 
-contactSchema.index({ createdAt: -1 });
+  email: {
+    type: String,
+    required: true
+  },
 
+  phone: {
+    type: String,
+    required: true
+  },
+
+  subject: {
+    type: String,
+    required: true
+  },
+
+  message: {
+    type: String,
+    required: true
+  },
+
+  createdAt: {
+    type: Date,
+    default: Date.now
+  }
+
+});
 const Contact = mongoose.model("Contact", contactSchema);
-export default Contact;
+export default Contact

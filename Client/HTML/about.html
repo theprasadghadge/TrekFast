@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>About Us - TrekFast</title>
 
-    <link rel="stylesheet" href="../CSS/tailwind.css" />
+    <script src="https://cdn.tailwindcss.com"></script>
 
     <link
         href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Roboto:wght@400;500&display=swap"
@@ -48,8 +48,6 @@
             color: #16a34a;
         }
     </style>
-  <script src="../JS/config.js"></script>
-  <script src="../JS/app.js"></script>
 </head>
 
 <body class="bg-white flex flex-col min-h-screen">
@@ -68,7 +66,7 @@
       <button class="bg-green-700 text-white px-5 py-2 rounded-lg hover:bg-green-600 transition text-sm" onclick="location.href='trek.html'">Get Ticket</button>
       <button class="bg-gray-200 text-gray-800 px-5 py-2 rounded-lg hover:bg-gray-300 transition text-sm" onclick="doLogout()">Logout</button>
     </div>
-    <button id="userHamburger" class="md:hidden flex flex-col gap-1.5 p-2">
+    <button class="md:hidden flex flex-col gap-1.5 p-2" onclick="document.getElementById('userMobileMenu').classList.toggle('open')">
       <span class="w-6 h-0.5 bg-gray-700 rounded"></span><span class="w-6 h-0.5 bg-gray-700 rounded"></span><span class="w-6 h-0.5 bg-gray-700 rounded"></span>
     </button>
   </nav>
@@ -85,9 +83,9 @@
   </div>
   <!-- ORGANIZER NAV -->
   <nav id="orgNav" class="hidden items-center justify-between px-6 md:px-10 py-5 shadow-md bg-white sticky top-0 z-40">
-    <div class="text-2xl font-bold text-green-800 cursor-pointer" onclick="location.href='organizerhome.html'">TrekFast</div>
+    <div class="text-2xl font-bold text-green-800 cursor-pointer" onclick="location.href='orgnizerhome.html'">TrekFast</div>
     <ul class="hidden md:flex items-center gap-8 lg:gap-10 text-gray-600 font-medium">
-      <li onclick="location.href='organizerhome.html'">Home</li>
+      <li onclick="location.href='orgnizerhome.html'">Home</li>
       <li onclick="location.href='orgtreks.html'">Trek</li>
       <li onclick="location.href='yourtrek.html'">Your Trek</li>
       <li onclick="location.href='dashboard.html'">Dashboard</li>
@@ -98,12 +96,12 @@
       <button class="bg-green-700 text-white px-5 py-2 rounded-lg hover:bg-green-600 transition text-sm" onclick="location.href='yourtrek.html'">Organize Trek</button>
       <button class="bg-gray-200 text-gray-800 px-5 py-2 rounded-lg hover:bg-gray-300 transition text-sm" onclick="doLogout()">Logout</button>
     </div>
-    <button id="orgHamburger" class="md:hidden flex flex-col gap-1.5 p-2">
+    <button class="md:hidden flex flex-col gap-1.5 p-2" onclick="document.getElementById('orgMobileMenu').classList.toggle('open')">
       <span class="w-6 h-0.5 bg-gray-700 rounded"></span><span class="w-6 h-0.5 bg-gray-700 rounded"></span><span class="w-6 h-0.5 bg-gray-700 rounded"></span>
     </button>
   </nav>
   <div id="orgMobileMenu" style="display:none" class="md:hidden flex-col bg-white border-b border-gray-100 shadow-sm px-6 pb-4 gap-1 z-30">
-    <a href="organizerhome.html" class="py-2.5 text-gray-700 border-b border-gray-50 block">Home</a>
+    <a href="orgnizerhome.html" class="py-2.5 text-gray-700 border-b border-gray-50 block">Home</a>
     <a href="orgtreks.html" class="py-2.5 text-gray-700 border-b border-gray-50 block">Trek</a>
     <a href="yourtrek.html" class="py-2.5 text-gray-700 border-b border-gray-50 block">Your Trek</a>
     <a href="dashboard.html" class="py-2.5 text-gray-700 border-b border-gray-50 block">Dashboard</a>
@@ -240,7 +238,7 @@
                 <div
                     class="bg-white rounded-2xl shadow-lg p-8 transform transition duration-300 hover:-translate-y-2 hover:shadow-2xl">
 
-                    <img src="../Assets/prasad.jpg" alt="Prasad Ghadge"
+                    <img src="../Aseets/prasad.jpg" alt="Prasad Ghadge"
                         class="w-40 h-40 mx-auto rounded-full object-cover shadow-md border-4 border-green-100">
 
                     <h3 class="mt-6 text-xl font-bold text-green-800">
@@ -258,7 +256,7 @@
                 <div
                     class="bg-white rounded-2xl shadow-lg p-8 transform transition duration-300 hover:-translate-y-2 hover:shadow-2xl">
 
-                    <img src="../Assets/adityagaikwad.png" alt="Aditya Gaikwad"
+                    <img src="../Aseets/adityagaikwad.png" alt="Aditya Gaikwad"
                         class="w-40 h-40 mx-auto rounded-full object-cover shadow-md border-4 border-green-100">
 
                     <h3 class="mt-6 text-xl font-bold text-green-800">
@@ -276,7 +274,7 @@
                 <div
                     class="bg-white rounded-2xl shadow-lg p-8 transform transition duration-300 hover:-translate-y-2 hover:shadow-2xl">
 
-                    <img src="../Assets/adityaanbhule.png" alt="Aditya Anbhule"
+                    <img src="../Aseets/adityaanbhule.png" alt="Aditya Anbhule"
                         class="w-40 h-40 mx-auto rounded-full object-cover shadow-md border-4 border-green-100">
 
                     <h3 class="mt-6 text-xl font-bold text-green-800">
@@ -316,7 +314,7 @@
             <div>
                 <h2 class="text-xl font-bold mb-4">Contact</h2>
                 <p>Email: trekfast.in@gmail.com</p>
-                <p>Phone: +917887695914</p>
+                <p>Phone: +917887695914</p>x
                 <p>Pune, Maharashtra, India</p>
             </div>
 
@@ -335,6 +333,34 @@
             © 2026 TrekFast. All rights reserved.
         </div>
     </footer>
+  <script>
+    // ── Smart Nav: show correct navbar based on login session ──────────────
+    (function() {
+      const utype = localStorage.getItem("userType");
+      const userNav = document.getElementById("userNav");
+      const orgNav  = document.getElementById("orgNav");
+      const userMM  = document.getElementById("userMobileMenu");
+      const orgMM   = document.getElementById("orgMobileMenu");
+      if (utype === "organizer") {
+        userNav.style.display = "none";
+        orgNav.style.display  = "flex";
+        if(userMM) userMM.style.display = "none";
+      } else {
+        userNav.style.display = "flex";
+        orgNav.style.display  = "none";
+        if(orgMM) orgMM.style.display = "none";
+      }
+      // Mobile menu toggles
+      [['userNav','userMobileMenu'],['orgNav','orgMobileMenu']].forEach(([navId, menuId]) => {
+        const btn = document.querySelector('#' + navId + ' button.md\\:hidden');
+        if(btn) btn.onclick = function(){ const m = document.getElementById(menuId); m.style.display = m.style.display === 'flex' ? 'none' : 'flex'; m.style.flexDirection = 'column'; };
+      });
+    })();
+    function doLogout() {
+            localStorage.clear();
+      window.location.href = "index.html";
+    }
+  </script>
 </body>
 
 </html>

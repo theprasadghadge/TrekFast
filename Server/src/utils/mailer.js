@@ -1,4 +1,5 @@
-import "../config.js";
+import dotenv from "dotenv";
+dotenv.config();
 
 /**
  * Universal mailer that works on Render's free plan.
@@ -69,13 +70,7 @@ function useLocalGmailSmtp() {
 }
 
 export function allowOtpFallback() {
-  // Returning OTPs in the API response is a security hole in production.
-  // It is only allowed in local/dev unless explicitly enabled for a demo.
-  const configured = process.env.OTP_FALLBACK;
-  if (configured === "true") return true;
-  if (configured === "false") return false;
-  const isProduction = process.env.NODE_ENV === "production" || Boolean(process.env.RENDER || process.env.RENDER_SERVICE_ID);
-  return !isProduction;
+  return process.env.OTP_FALLBACK !== "false";
 }
 
 async function sendBrevo({ to, subject, text, html, replyTo }) {

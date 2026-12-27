@@ -1,46 +1,11 @@
+// Get selected user type
 function getUserType() {
   return document.querySelector('input[name="userType"]:checked').value;
 }
 
-// Uses the shared apiFetch when available, with a small standalone fallback so
-// the reset flow still works if app.js was cached/loaded out of order.
-function resetApiFetch(path, options) {
-  if (typeof window.apiFetch === "function") return window.apiFetch(path, options);
-
-  options = options || {};
-  var host = window.location.hostname;
-  var isLocal =
-    window.location.protocol === "file:" || !host || host === "localhost" || host === "127.0.0.1";
-  var base =
-    window.API_BASE ||
-    (isLocal
-      ? "http://localhost:3000"
-      : /(^|\.)vercel\.app$/i.test(host)
-        ? "https://trekfast.onrender.com"
-        : window.location.origin);
-
-  return fetch(String(base).replace(/\/+$/, "") + path, {
-    method: options.method || "GET",
-    headers: { "Content-Type": "application/json" },
-    body: options.body ? JSON.stringify(options.body) : undefined,
-  }).then(async function (res) {
-    var text = await res.text();
-    var data = null;
-    try {
-      data = text ? JSON.parse(text) : null;
-    } catch (e) {
-      data = text;
-    }
-    if (!res.ok) {
-      throw new Error((data && (data.message || data.error)) || "Request failed (" + res.status + ")");
-    }
-    return data;
-  });
-}
-
 // ===== Send Reset OTP =====
 async function sendResetOTP() {
-  const email = document.getElementById("email").value.trim();
+  const email = document.getElementById("email").value;
   if (!email) return alert("Enter your email");
 
   const btn = document.getElementById("otpBtn");
@@ -54,80 +19,111 @@ async function sendResetOTP() {
   status.classList.add("hidden");
 
   try {
-    const data = await resetApiFetch("/send-reset-otp", {
+    const res = await fetch("https://trekfast.onrender.com/send-reset-otp", {
       method: "POST",
-      auth: false,
-      body: { email, userType: getUserType() },
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, userType: getUserType() })
     });
 
-    btnText.textContent = "Resend";
-    if (data.otp) {
-      const otpInput = document.getElementById("otp");
-      if (otpInput) otpInput.value = data.otp;
-      status.textContent = `OTP: ${data.otp} (auto-filled - email service not configured)`;
-      status.className = "mt-1 text-sm text-yellow-300";
+    const data = await res.json();
+
+    if (res.ok) {
+      btnText.textContent = "Resend";
+      if (data.otp) {
+        const otpInput = document.getElementById("otp");
+        if (otpInput) otpInput.value = data.otp;
+        status.textContent = `✅ OTP: ${data.otp} (auto-filled — email service not configured)`;
+        status.className = "mt-1 text-sm text-yellow-300";
+      } else {
+        status.textContent = "✅ OTP sent to your email!";
+        status.className = "mt-1 text-sm text-green-300";
+      }
     } else {
-      status.textContent = data.message || "If an account exists, an OTP has been sent.";
-      status.className = "mt-1 text-sm text-green-300";
+      btnText.textContent = "Get OTP";
+      status.textContent = `❌ ${data.message || data.error || "Could not send OTP"}`;
+      status.className = "mt-1 text-sm text-red-400";
     }
+
     status.classList.remove("hidden");
+
   } catch (err) {
+    console.error(err);
     btnText.textContent = "Get OTP";
-    status.textContent = err.message || "Could not send OTP";
+    status.textContent = "❌ Error sending OTP. Try again.";
     status.className = "mt-1 text-sm text-red-400";
     status.classList.remove("hidden");
+
   } finally {
     spinner.classList.add("hidden");
     btn.disabled = false;
   }
 }
 
+
 // ===== Reset Password Submit =====
 document.getElementById("forgotForm").addEventListener("submit", async (e) => {
   e.preventDefault();
 
-  const email = document.getElementById("email").value.trim();
-  const otp = document.getElementById("otp").value.trim();
+  const email = document.getElementById("email").value;
+  const otp = document.getElementById("otp").value;
   const newPassword = document.getElementById("newPassword").value;
   const confirmPassword = document.getElementById("confirmPassword").value;
   const userType = getUserType();
 
-  if (newPassword.length < 8) {
-    alert("Password must be at least 8 characters long");
-    return;
-  }
   if (newPassword !== confirmPassword) {
     alert("Passwords do not match");
     return;
   }
-  if (!otp) {
-    alert("Enter the OTP sent to your email");
-    return;
-  }
 
   const resetBtn = document.getElementById("resetBtn");
+
+  // START SPINNER
   resetBtn.disabled = true;
-  resetBtn.textContent = "Resetting...";
+  resetBtn.innerHTML =
+    `Resetting... 
+     <span style="display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,0.4);border-top-color:#fff;border-radius:50%;animation:spin 0.7s linear infinite;margin-left:5px;"></span>`;
 
   try {
-    await resetApiFetch("/verify-reset-otp", {
+
+    // ===== Verify OTP =====
+    const verifyRes = await fetch("https://trekfast.onrender.com/verify-reset-otp", {
       method: "POST",
-      auth: false,
-      body: { email, otp },
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, otp })
     });
 
-    const data = await resetApiFetch("/reset-password", {
+    const verifyData = await verifyRes.json();
+
+    if (verifyData.message !== "OTP Verified") {
+      alert(verifyData.message || "Invalid OTP");
+
+      // STOP SPINNER BEFORE EXIT
+      resetBtn.disabled = false;
+      resetBtn.innerHTML = "Reset Password";
+
+      return;
+    }
+
+    // ===== Reset Password =====
+    const res = await fetch("https://trekfast.onrender.com/reset-password", {
       method: "POST",
-      auth: false,
-      body: { email, newPassword, userType },
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, newPassword, userType })
     });
 
-    alert(data.message || "Password reset successfully!");
-    window.location.href = "index.html";
+    const data = await res.json();
+    alert(data.message);
+
+    if (res.ok) {
+      window.location.href = "index.html";
+    }
+
   } catch (err) {
-    alert(err.message || "Could not reset password. Try again.");
-  } finally {
-    resetBtn.disabled = false;
-    resetBtn.textContent = "Reset Password";
+    console.error(err);
+    alert("Server error. Try again later.");
   }
+
+  // STOP SPINNER
+  resetBtn.disabled = false;
+  resetBtn.innerHTML = "Reset Password";
 });
