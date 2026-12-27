@@ -141,6 +141,7 @@ There is no automated browser/API integration suite yet. Manual smoke checklist:
 
 ## Deployment
 
-- Deploy the repository as a single Node service (e.g. Render): build command `npm --prefix Server install` (and `npm install && npm run build:css` if you rebuild CSS in CI), start command `npm start`, and set environment variables in the host dashboard.
+- **Vercel (static frontend):** `vercel.json` serves the committed static files from the repo root at `/Client/HTML/...` without installing or building dependencies (`Client/CSS/tailwind.css` is committed). `/` redirects to `/Client/HTML/index.html`. The frontend automatically uses `https://trekfast.onrender.com` as its API on `*.vercel.app`; on the Render backend, add `https://trek-fast.vercel.app` to `CORS_ORIGINS`.
+- **Render (Express API + optional static frontend):** deploy the repository as a single Node service, build command `npm --prefix Server install`, start command `npm start`, and set environment variables in the host dashboard.
 - Set `NODE_ENV=production`, `APP_URL`, MongoDB `URI`, `JWT_SECRET`, Razorpay keys, and an email provider API key. Do not enable `OTP_FALLBACK` in production.
 - Uploaded documents live on local disk; on ephemeral hosts mount a persistent disk or move uploads to object storage.

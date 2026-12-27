@@ -27,7 +27,13 @@
 
   var meta = document.querySelector('meta[name="trekfast-api-base"]');
   var configured = saved || (meta && meta.content) || window.TREKFAST_API_BASE;
-  var base = configured || (isLocal ? "http://localhost:3000" : window.location.origin);
+  var isVercel = /(^|\.)vercel\.app$/i.test(host);
+  var defaultBase = isLocal
+    ? "http://localhost:3000"
+    : isVercel
+      ? "https://trekfast.onrender.com"
+      : window.location.origin;
+  var base = configured || defaultBase;
 
   window.API_BASE = String(base).replace(/\/+$/, "");
 })();

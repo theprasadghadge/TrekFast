@@ -1,0 +1,13 @@
+{
+  "framework": null,
+  "installCommand": "echo \"Static site: no install needed\"",
+  "buildCommand": "echo \"Static site: using committed Tailwind CSS\"",
+  "outputDirectory": ".",
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/Client/HTML/index.html",
+      "permanent": false
+    }
+  ]
+}

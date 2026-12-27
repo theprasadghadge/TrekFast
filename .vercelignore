@@ -1,0 +1,6 @@
+.git
+node_modules
+Server
+README.md
+package.json
+package-lock.json
